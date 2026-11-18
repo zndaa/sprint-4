@@ -1,52 +1,53 @@
-import { Request, Response } from 'express';
-import { events, EventItem } from '../data/events';
+import { Request, Response, NextFunction } from 'express';
+import mongoose from 'mongoose';
+import { Event } from '../models/event-model';
 
-
-export const getEvents = (req: Request, res: Response) => {
-  const { category } = req.query;
-  
-  const list = category
-    ? events.filter((e) => e.category === category)
-    : events;
-
-  res.status(200).json(list);
-};
-
-export const getEventById = (req: Request, res: Response) => {
-  const { id } = req.params;
-  const event = events.find((e) => e.id === id);
-
-  if (!event) {
-    return res.status(404).json({
-      error: { message: "Event not found" }
-    });
+export async function getEvents(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const filter: Record<string, any> = req.query.category
+      ? { category: String(req.query.category) }
+      : {};
+    const events = await Event.find(filter).sort({ date: 1 });
+    res.status(200).json(events);
+  } catch (err) {
+    next(err);
   }
-
-  res.status(200).json(event);
-};
-
-
-export const createEvent = (req: Request, res: Response) => {
-  const { title, category, capacity, date, time, location, description } = req.body ?? {};
-
-
-  if (!title || !category || !date) {
-    return res.status(400).json({
-      error: { message: "title, category and date are required" }
-    });
+}
+export async function getEventById(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: { message: 'Event not found' } });
+    }
+    const event = await Event.findById(req.params.id);
+    if (!event) {
+      return res.status(404).json({ error: { message: 'Event not found' } });
+    }
+    res.status(200).json(event);
+  } catch (err) {
+    next(err);
   }
+}
 
-  const newEvent: EventItem = {
-    id: `event-${Date.now()}`,
-    title,
-    category,
-    date,
-    capacity: Number(capacity) || 0,
-    time: time ?? "",
-    location: location ?? "",
-    description: description ?? ""
-  };
-
-  events.push(newEvent);
-  res.status(201).json(newEvent);
-};
+export async function createEvent(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const event = await Event.create(req.body ?? {});
+    res.status(201).json(event);
+  } catch (err: any) {
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({ error: { message: err.message } });
+    }
+    next(err);
+  }
+}

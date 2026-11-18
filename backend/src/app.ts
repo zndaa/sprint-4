@@ -1,7 +1,7 @@
-import express from 'express';
+
 import cors from 'cors';
 import eventRoutes from './routes/event-routes';
-
+import express, { Request, Response, NextFunction } from 'express';
 const app = express();
 
 app.use(cors());
@@ -23,5 +23,12 @@ app.use('/events', eventRoutes);
 app.use((req, res) => {
   res.status(404).json({ error: { message: 'Route not found' } });
 });
+app.use((req: Request, res: Response) => {
+  res.status(404).json({ error: { message: 'Route not found' } });
+});
 
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  console.error(err.message);
+  res.status(500).json({ error: { message: 'Server error' } });
+});
 export default app;
