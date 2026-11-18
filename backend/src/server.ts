@@ -1,10 +1,19 @@
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import app from './app';
-
-dotenv.config();
+import { connectDatabase } from './config/database';
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-  console.log(`API: http://localhost:${PORT}`);
-});
+async function startServer() {
+  try {
+    await connectDatabase();
+    app.listen(PORT, () => {
+      console.log(`API: http://localhost:${PORT}`);
+    });
+  } catch (err: any) {
+    console.error(`Bağlanılamadı: ${err.message}`);
+    process.exit(1);
+  }
+}
+
+startServer();
