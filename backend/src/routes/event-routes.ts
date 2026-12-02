@@ -7,14 +7,16 @@ import {
   getUpcomingEvents,
   updateEvent,
 } from "../controllers/event-controller";
+import { authMiddleware } from "../middleware/auth";
 
 const router = Router();
 
 router.get("/", getEvents);
 router.get("/upcoming", getUpcomingEvents); 
 router.get("/:id", getEventById);
-router.post("/", createEvent);
-router.patch("/:id", updateEvent);
-router.delete("/:id", deleteEvent);
+
+router.post("/",authMiddleware, createEvent);
+router.patch("/:id",authMiddleware, updateEvent);
+router.delete("/:id",authMiddleware, deleteEvent);
 
 export default router;

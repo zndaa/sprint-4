@@ -19,6 +19,11 @@ const eventSchema = new Schema(
     time: { type: String, required: true, trim: true },
     location: { type: String, required: true, trim: true },
     description: { type: String, trim: true, default: "" },
+    owner: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
   },
   {
     timestamps: true,

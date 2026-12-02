@@ -2,8 +2,9 @@ import { Request, Response, NextFunction } from "express";
 import mongoose from "mongoose";
 import { Event } from "../models/event-model";
 import { todayStart } from "../utils/date";
+import { AuthRequest } from "../middleware/auth";
 
-const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v", "owner"];
 
 function notFound(res: Response) {
   return res.status(404).json({ error: { message: "Event not found" } });
@@ -55,9 +56,12 @@ export async function getEventById(req: Request, res: Response, next: NextFuncti
   }
 }
 
-export async function createEvent(req: Request, res: Response, next: NextFunction) {
+export async function createEvent(req: AuthRequest, res: Response, next: NextFunction) {
   try {
-    const event = await Event.create(req.body);
+    const event = await Event.create({
+      ...req.body,
+      owner: req.user!.id,
+    });
     res.status(201).json(event);
   } catch (err: any) {
     if (err?.name === "ValidationError" || err?.name === "CastError") {
@@ -67,7 +71,7 @@ export async function createEvent(req: Request, res: Response, next: NextFunctio
   }
 }
 
-export async function updateEvent(req: Request, res: Response, next: NextFunction) {
+export async function updateEvent(req: AuthRequest, res: Response, next: NextFunction) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
 
@@ -83,12 +87,18 @@ export async function updateEvent(req: Request, res: Response, next: NextFunctio
         .json({ error: { message: `${korunan.join(", ")} cannot be changed` } });
     }
 
+    const existing = await Event.findById(req.params.id);
+    if (!existing) return notFound(res);
+
+    if (existing.owner.toString() !== req.user?.id) {
+      return res.status(403).json({ error: { message: "Forbidden" } });
+    }
+
     const event = await Event.findByIdAndUpdate(req.params.id, body, {
       returnDocument: "after",
       runValidators: true,
     });
 
-    if (!event) return notFound(res);
     res.json(event);
   } catch (err: any) {
     if (err?.name === "ValidationError" || err?.name === "CastError") {
@@ -98,13 +108,18 @@ export async function updateEvent(req: Request, res: Response, next: NextFunctio
   }
 }
 
-export async function deleteEvent(req: Request, res: Response, next: NextFunction) {
+export async function deleteEvent(req: AuthRequest, res: Response, next: NextFunction) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
 
-    const event = await Event.findByIdAndDelete(req.params.id);
-    if (!event) return notFound(res);
+    const existing = await Event.findById(req.params.id);
+    if (!existing) return notFound(res);
 
+    if (existing.owner.toString() !== req.user?.id) {
+      return res.status(403).json({ error: { message: "Forbidden" } });
+    }
+
+    await Event.findByIdAndDelete(req.params.id);
     res.status(204).end();
   } catch (err) {
     next(err);
