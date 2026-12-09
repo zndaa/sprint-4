@@ -1,18 +1,34 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useEvents } from "../context/EventsContext";
+import type { CampusEvent } from "../types/campus-event";
+import { getUpcomingEvents } from "../api/event-service";
+import { getApiErrorMessage } from "../api/client";
 import EventList from "../components/events/EventList";
 
 export default function HomePage() {
-  const { events } = useEvents();
+  const [upcoming, setUpcoming] = useState<CampusEvent[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string>("");
 
-  const upcoming = [...events]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 2);
+  useEffect(() => {
+    getUpcomingEvents()
+      .then((data) => setUpcoming(data))
+      .catch((err) => setError(getApiErrorMessage(err)))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <section className="ana-sayfa">
-      <h2 className="bolum-baslik">Yaklaşan 2 Etkinlik</h2>
-      <EventList events={upcoming} />
+      <h2 className="bolum-baslik">Yaklaşan Etkinlikler</h2>
+
+      {loading ? (
+        <p>Yükleniyor...</p>
+      ) : error ? (
+        <p role="alert" className="hata-metni">{error}</p>
+      ) : (
+        <EventList events={upcoming} emptyText="Henüz etkinlik yok." />
+      )}
+
       <div style={{ marginTop: "20px" }}>
         <Link className="btn-detay" to="/events">
           Tüm etkinlikleri gör

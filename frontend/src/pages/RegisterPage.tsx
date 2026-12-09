@@ -1,6 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
+import { registerUser } from "../api/auth-service";
+import { useAuth } from "../context/AuthContext";
+
 interface RegisterErrors {
   name?: string;
   email?: string;
@@ -14,10 +18,15 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
   const [errors, setErrors] = useState<RegisterErrors>({});
-  const [sent, setSent] = useState(false);
+  const [apiError, setApiError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setApiError("");
     const found: RegisterErrors = {};
 
     if (name.trim().length < 3) {
@@ -34,16 +43,37 @@ export default function RegisterPage() {
     }
 
     setErrors(found);
-    setSent(Object.keys(found).length === 0);
+    if (Object.keys(found).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      await registerUser({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      });
+      await login(email.trim(), password);
+      navigate("/admin");
+    } catch (err) {
+      if (!axios.isAxiosError(err) || !err.response) {
+        setApiError("Sunucuya ulaşılamadı.");
+      } else if (err.response.status === 409) {
+        setApiError("Bu e-posta zaten kayıtlı.");
+      } else {
+        setApiError("Kayıt işlemi başarısız.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <section className="form-sayfasi">
       <h2 className="bolum-baslik">Kayıt Ol</h2>
 
-      {sent && (
-        <p className="mesaj mesaj-basari" style={{ color: "green", marginBottom: "15px" }}>
-          Kayıt işlemi başarılı (demo).
+      {apiError && (
+        <p role="alert" className="hata-metni" style={{ marginBottom: "15px" }}>
+          {apiError}
         </p>
       )}
 
@@ -96,8 +126,8 @@ export default function RegisterPage() {
           {errors.password2 && <span className="hata-metni">{errors.password2}</span>}
         </div>
 
-        <button type="submit" className="btn-detay">
-          Kayıt Ol
+        <button type="submit" className="btn-detay" disabled={submitting}>
+          {submitting ? "Kaydediliyor..." : "Kayıt Ol"}
         </button>
       </form>
 

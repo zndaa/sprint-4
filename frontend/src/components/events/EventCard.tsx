@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { CampusEvent } from "../../types/campus-event";
 import { formatDate } from "../../utils/format-date";
+
 interface EventCardProps {
   event: CampusEvent;
 }
@@ -14,7 +15,7 @@ export default function EventCard({ event }: EventCardProps) {
       <p><strong>Konum:</strong> {event.location}</p>
       <p><strong>Kontenjan:</strong> {event.capacity} kişi</p>
       <p>{event.description}</p>
-      <Link to={`/events/${event.id}`} className="btn-detay">
+      <Link to={`/events/${event._id}`} className="btn-detay">
         Detayları Gör
       </Link>
     </article>

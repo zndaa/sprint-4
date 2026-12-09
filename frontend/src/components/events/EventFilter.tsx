@@ -1,5 +1,4 @@
 import type { Category } from "../../types/campus-event";
-
 interface EventFilterProps {
   searchText: string;
   onSearchChange: (text: string) => void;
@@ -7,7 +6,6 @@ interface EventFilterProps {
   onCategoryChange: (category: Category | "") => void;
   categories: string[];
 }
-
 export default function EventFilter({
   searchText,
   onSearchChange,
@@ -23,7 +21,6 @@ export default function EventFilter({
         value={searchText}
         onChange={(e) => onSearchChange(e.target.value)}
       />
-
       <select
         value={selectedCategory}
         onChange={(e) => onCategoryChange(e.target.value as Category | "")}

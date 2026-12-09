@@ -7,7 +7,8 @@ import type { EventFormErrors } from "../../utils/validate-event";
 interface EventFormProps {
   initialData?: EventFormData;
   submitText?: string;
-  onSubmit: (data: EventFormData) => void;
+  isSubmitting?: boolean;
+  onSubmit: (data: EventFormData) => Promise<void> | void;
 }
 
 const defaultInitialData: EventFormData = {
@@ -21,11 +22,12 @@ const defaultInitialData: EventFormData = {
   imageUrl: "",
 };
 
-const categories: Category[] = ["Seminer", "Atölye", "Söyleşi"];
+const categories: Category[] = ["Seminer", "Atölye", "Söyleşi", "Yarışma"];
 
 export default function EventForm({
   initialData = defaultInitialData,
   submitText = "Kaydet",
+  isSubmitting = false,
   onSubmit,
 }: EventFormProps) {
   const [data, setData] = useState<EventFormData>(initialData);
@@ -40,13 +42,13 @@ export default function EventForm({
     });
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const foundErrors = validateEvent(data);
     setErrors(foundErrors);
 
     if (Object.keys(foundErrors).length === 0) {
-      onSubmit(data);
+      await onSubmit(data);
     }
   };
 
@@ -149,8 +151,8 @@ export default function EventForm({
         {errors.description && <span className="hata-metni">{errors.description}</span>}
       </div>
 
-      <button type="submit" className="btn-detay">
-        {submitText}
+      <button type="submit" className="btn-detay" disabled={isSubmitting}>
+        {isSubmitting ? "Kaydediliyor..." : submitText}
       </button>
     </form>
   );
